@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>英语连读发音私教 Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Lora:ital@1&family=Roboto+Mono:wght@500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-light: #818cf8;
+            --accent: #f43f5e;
+            --bg-gradient: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+            --card-bg: rgba(255, 255, 255, 0.9);
+            --text-main: #1e293b;
+            --text-sub: #64748b;
+            --ipa-color: #059669; /* 音标显示的颜色 */
+        }
+
+        [data-theme="dark"] {
+            --primary: #818cf8;
+            --primary-light: #6366f1;
+            --accent: #fb7185;
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            --card-bg: rgba(30, 41, 59, 0.95);
+            --text-main: #f1f5f9;
+            --text-sub: #94a3b8;
+            --ipa-color: #34d399;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-gradient);
+            margin: 0;
+            padding: 20px;
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+            margin-top: 20px;
+        }
+
+        /* 顶部栏 */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        h1 { margin: 0; font-size: 26px; font-weight: 800; color: var(--primary); }
+
+        .top-btns { display: flex; gap: 10px; }
+        .icon-btn {
+            background: rgba(0,0,0,0.05); border: none; padding: 8px 12px;
+            border-radius: 8px; cursor: pointer; font-size: 14px; color: var(--text-main);
+            transition: 0.2s;
+        }
+        .icon-btn:hover { background: rgba(0,0,0,0.1); }
+
+        /* 输入区 */
+        textarea {
+            width: 100%; height: 100px; padding: 20px;
+            border: 2px solid rgba(0,0,0,0.1); border-radius: 16px;
+            font-size: 18px; font-family: inherit; resize: none;
+            background: rgba(255,255,255,0.6); color: var(--text-main);
+            box-sizing: border-box;
+        }
+        [data-theme="dark"] textarea { background: rgba(0,0,0,0.2); border-color: rgba(255,255,255,0.1); }
+        textarea:focus { outline: none; border-color: var(--primary); }
+
+        /* 控制按钮 */
+        .controls { display: flex; gap: 12px; margin: 20px 0; flex-wrap: wrap; }
+        .btn {
+            padding: 12px 24px; border-radius: 12px; border: none; font-weight: 600;
+            cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.2s;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-light); transform: translateY(-2px); }
+        
+        /* 结果区域 */
+        #result-area {
+            font-family: 'Lora', serif;
+            font-size: 36px;
+            line-height: 2.5; /* 增加行高，给音标留位置 */
+            min-height: 150px;
+            padding: 20px;
+            background: rgba(0,0,0,0.03);
+            border-radius: 16px;
+            position: relative;
+        }
+
+        /* 单词交互样式 */
+        .word-container {
+            display: inline-block;
+            position: relative;
+            cursor: pointer;
+            margin: 0 4px;
+            border-radius: 6px;
+            transition: background 0.2s;
+        }
+        
+        .word-container:hover {
+            background-color: rgba(99, 102, 241, 0.15);
+        }
+
+        .word-ipa {
+            display: block;
+            position: absolute;
+            top: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 14px;
+            font-family: 'Roboto Mono', monospace;
+            color: var(--ipa-color);
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.2s;
+            pointer-events: none;
+        }
+
+        .word-container.show-ipa .word-ipa {
+            opacity: 1;
+            top: -30px;
+        }
+
+        /* 连读符号 */
+        .link-mark {
+            color: var(--accent);
+            font-weight: bold;
+            font-family: sans-serif;
+            font-size: 0.6em;
+            vertical-align: middle;
+            position: relative;
+            top: -2px;
+        }
+
+        /* 弹窗 (Modal) */
+        .modal {
+            display: none; position: fixed; z-index: 100; left: 0; top: 0;
+            width: 100%; height: 100%; background-color: rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+            justify-content: center; align-items: center;
+        }
+        .modal-content {
+            background-color: var(--card-bg); margin: auto; padding: 30px;
+            border-radius: 20px; width: 90%; max-width: 800px;
+            max-height: 85vh; overflow-y: auto;
+            position: relative;
+        }
+        .close { position: absolute; top: 15px; right: 25px; font-size: 28px; cursor: pointer; }
+
+        /* 音标表格样式 */
+        .ipa-section h3 { border-bottom: 2px solid var(--primary); padding-bottom: 10px; margin-top: 20px;}
+        .ipa-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 10px;
+        }
+        .ipa-card {
+            background: rgba(0,0,0,0.05); padding: 10px; border-radius: 8px;
+            text-align: center; cursor: pointer; transition: 0.2s;
+        }
+        .ipa-card:hover { background: var(--primary); color: white; transform: scale(1.05); }
+        .ipa-symbol { font-size: 20px; font-weight: bold; font-family: 'Roboto Mono'; display: block; }
+        .ipa-word { font-size: 12px; opacity: 0.8; }
+
+        /* 加载动画 */
+        .loader { font-size: 12px; color: var(--text-sub); display:none;}
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>LinkMaster 发音私教 Pro</h1>
+        <div class="top-btns">
+            <button class="icon-btn" onclick="openIPAModal()">📚 音标表教程</button>
+            <button class="icon-btn" onclick="toggleTheme()">🌗 切换模式</button>
+        </div>
+    </div>
+
+    <textarea id="userText" placeholder="Put text here... (Click words to see IPA!)">Check it out. Can I have an apple?</textarea>
+
+    <div class="controls">
+        <button class="btn btn-primary" onclick="analyzeAndRead()"><span>▶️</span> 分析并朗读</button>
+        <span class="loader" id="api-loader">🔄 正在查询音标...</span>
+        <div style="flex-grow:1"></div>
+        <span style="font-size:12px; color:var(--text-sub); display:flex; align-items:center;">
+            💡 提示: 点击下方任意单词查看音标
+        </span>
+    </div>
+
+    <div id="result-area"></div>
+</div>
+
+<div id="ipaModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeIPAModal()">&times;</span>
+        <h2 style="text-align:center">国际音标速查表 (IPA)</h2>
+        <p style="text-align:center; color:var(--text-sub)">点击任意音标卡片，听标准单词发音</p>
+
+        <div class="ipa-section">
+            <h3>元音 (Vowels)</h3>
+            <div style="margin-bottom:10px; font-weight:bold; font-size:14px; color:var(--primary)">长元音 & 短元音</div>
+            <div class="ipa-grid" id="vowels-grid">
+                </div>
+            <div style="margin:20px 0 10px 0; font-weight:bold; font-size:14px; color:var(--primary)">双元音 (Diphthongs)</div>
+            <div class="ipa-grid" id="diphthongs-grid"></div>
+        </div>
+
+        <div class="ipa-section">
+            <h3>辅音 (Consonants)</h3>
+            <div style="margin-bottom:10px; font-weight:bold; font-size:14px; color:var(--primary)">清辅音 & 浊辅音</div>
+            <div class="ipa-grid" id="consonants-grid"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- 1. 基础连读逻辑 ---
+    function analyzeAndRead() {
+        const text = document.getElementById('userText').value;
+        if(!text.trim()) return;
+        
+        renderVisuals(text);
+
+        // 语音朗读
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US';
+        u.rate = 0.9;
+        window.speechSynthesis.speak(u);
+    }
+
+    function renderVisuals(text) {
+        const resultArea = document.getElementById('result-area');
+        resultArea.innerHTML = '';
+        const words = text.trim().split(/\s+/);
+        
+        // 简单连读规则
+        const isVowelStart = w => /^[aeiou]/i.test(w.replace(/[^a-zA-Z]/g, ''));
+        const isConsonantEnd = w => /[bcdfghjklmnpqrstvwxz]$/i.test(w.replace(/[^a-zA-Z]/g, ''));
+
+        words.forEach((word, i) => {
+            const cleanWord = word.replace(/[^\w]/g, ''); // 用于查字典的纯单词
+
+            // 创建单词容器
+            const container = document.createElement('span');
+            container.className = 'word-container';
+            container.onclick = (e) => handleWordClick(cleanWord, container);
+            
+            // 音标显示层
+            const ipaSpan = document.createElement('span');
+            ipaSpan.className = 'word-ipa';
+            ipaSpan.innerText = '...'; // 占位
+            container.appendChild(ipaSpan);
+
+            // 单词文本
+            const textNode = document.createTextNode(word);
+            container.appendChild(textNode);
+
+            resultArea.appendChild(container);
+
+            // 连读判断
+            if (i < words.length - 1) {
+                const nextWord = words[i+1];
+                const w1 = word.replace(/[^\w]/g, '').toLowerCase();
+                const w2 = nextWord.replace(/[^\w]/g, '').toLowerCase();
+                if (w1 && w2 && isConsonantEnd(w1) && isVowelStart(w2)) {
+                    const link = document.createElement('span');
+                    link.className = 'link-mark';
+                    link.innerHTML = '‿';
+                    resultArea.appendChild(link);
+                } else {
+                    resultArea.appendChild(document.createTextNode(' '));
+                }
+            }
+        });
+    }
+
+    // --- 2. 查词典 API 逻辑 ---
+    async function handleWordClick(word, container) {
+        if(!word) return;
+        
+        // 朗读该单词
+        const u = new SpeechSynthesisUtterance(word);
+        u.lang = 'en-US';
+        window.speechSynthesis.speak(u);
+
+        // UI 状态
+        const ipaEl = container.querySelector('.word-ipa');
+        const loader = document.getElementById('api-loader');
+        
+        // 如果已经查过了，直接显示
+        if (ipaEl.innerText !== '...' && ipaEl.innerText !== 'Not found') {
+            container.classList.add('show-ipa');
+            setTimeout(() => container.classList.remove('show-ipa'), 3000); // 3秒后隐藏
+            return;
+        }
+
+        loader.style.display = 'inline-block';
+        
+        try {
+            // 使用免费词典API
+            const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`);
+            const data = await res.json();
+            
+            if(Array.isArray(data) && data.length > 0) {
+                // 尝试找 phonetic 字段，如果没有则找 phonetics 数组里的 text
+                let ipaText = data[0].phonetic;
+                if (!ipaText && data[0].phonetics) {
+                    const p = data[0].phonetics.find(obj => obj.text);
+                    if(p) ipaText = p.text;
+                }
+                
+                ipaEl.innerText = ipaText || '/?/';
+            } else {
+                ipaEl.innerText = 'Not found';
+            }
+        } catch (e) {
+            ipaEl.innerText = 'Error';
+        }
+
+        loader.style.display = 'none';
+        container.classList.add('show-ipa');
+        // 3秒后自动隐藏音标，保持界面整洁
+        setTimeout(() => container.classList.remove('show-ipa'), 3000);
+    }
+
+
+    // --- 3. 音标表教程数据与逻辑 ---
+    const ipaData = {
+        vowels: [
+            {s: "i:", w: "sheep"}, {s: "ɪ", w: "ship"}, {s: "u:", w: "food"}, {s: "ʊ", w: "good"},
+            {s: "e", w: "bed"}, {s: "ə", w: "teacher"}, {s: "ɜ:", w: "bird"}, {s: "ɔ:", w: "door"},
+            {s: "æ", w: "cat"}, {s: "ʌ", w: "cup"}, {s: "ɑ:", w: "car"}, {s: "ɒ", w: "hot"}
+        ],
+        diphthongs: [
+            {s: "eɪ", w: "day"}, {s: "aɪ", w: "eye"}, {s: "ɔɪ", w: "boy"},
+            {s: "əʊ", w: "go"}, {s: "aʊ", w: "now"}, {s: "ɪə", w: "here"},
+            {s: "eə", w: "hair"}, {s: "ʊə", w: "tour"}
+        ],
+        consonants: [
+            {s: "p", w: "pen"}, {s: "b", w: "bed"}, {s: "t", w: "tea"}, {s: "d", w: "did"},
+            {s: "k", w: "key"}, {s: "g", w: "get"}, {s: "f", w: "fly"}, {s: "v", w: "very"},
+            {s: "θ", w: "think"}, {s: "ð", w: "this"}, {s: "s", w: "see"}, {s: "z", w: "zoo"},
+            {s: "ʃ", w: "she"}, {s: "ʒ", w: "vision"}, {s: "h", w: "hot"}, {s: "m", w: "man"},
+            {s: "n", w: "now"}, {s: "ŋ", w: "sing"}, {s: "l", w: "leg"}, {s: "r", w: "red"},
+            {s: "j", w: "yes"}, {s: "w", w: "wet"}, {s: "tʃ", w: "check"}, {s: "dʒ", w: "job"}
+        ]
+    };
+
+    function createIPACard(item) {
+        return `<div class="ipa-card" onclick="playWord('${item.w}')">
+            <span class="ipa-symbol">/${item.s}/</span>
+            <span class="ipa-word">${item.w}</span>
+        </div>`;
+    }
+
+    function playWord(word) {
+        const u = new SpeechSynthesisUtterance(word);
+        u.lang = 'en-US'; 
+        window.speechSynthesis.speak(u);
+    }
+
+    // 初始化音标表
+    function initIPAChart() {
+        document.getElementById('vowels-grid').innerHTML = ipaData.vowels.map(createIPACard).join('');
+        document.getElementById('diphthongs-grid').innerHTML = ipaData.diphthongs.map(createIPACard).join('');
+        document.getElementById('consonants-grid').innerHTML = ipaData.consonants.map(createIPACard).join('');
+    }
+
+    function openIPAModal() { document.getElementById('ipaModal').style.display = "flex"; }
+    function closeIPAModal() { document.getElementById('ipaModal').style.display = "none"; }
+    
+    // 初始化
+    initIPAChart();
+    
+    function toggleTheme() {
+        const body = document.body;
+        body.setAttribute('data-theme', body.getAttribute('data-theme') === 'dark' ? '' : 'dark');
+    }
+
+    // 点击弹窗外部关闭
+    window.onclick = function(event) {
+        const modal = document.getElementById('ipaModal');
+        if (event.target == modal) { modal.style.display = "none"; }
+    }
+</script>
+
+</body>
+</html>
